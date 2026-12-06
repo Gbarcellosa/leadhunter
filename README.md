@@ -41,3 +41,6 @@ Execute `build.bat`. O script instala o PyInstaller e gera o executável. Para c
 ## Dados
 
 As buscas consultam os serviços públicos do OpenStreetMap. Verifique as políticas de uso do Nominatim e do Overpass API antes de aumentar a frequência de consultas. O banco contém dados locais dos leads e está excluído do Git pelo `.gitignore`; faça cópias de segurança conforme necessário.
+
+## Tem bugs
+Raziada o programa apresenta alguns bugs e erros e esta disponível ai para quem quiser usar.
