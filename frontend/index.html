@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeadHunter — Prospecção Inteligente</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- Header -->
+<header class="app-header">
+  <span class="logo">🎯 LeadHunter</span>
+  <span class="sub">Prospecção Inteligente via OpenStreetMap</span>
+  <span class="version">v2.1</span>
+</header>
+
+<!-- Tabs -->
+<nav class="tab-bar">
+  <button class="tab-btn active" data-tab="tab-search">🔍 Buscar Leads</button>
+  <button class="tab-btn"        data-tab="tab-leads">📋 Painel de Leads</button>
+  <button class="tab-btn"        data-tab="tab-dashboard">📊 Dashboard</button>
+</nav>
+
+<!-- ═══════════ ABA 1 — BUSCA ═══════════ -->
+<section id="tab-search" class="tab-panel active">
+
+  <div class="card">
+    <div class="card-title">🔍 Nova Busca de Leads</div>
+
+    <div class="search-grid">
+      <div class="form-group">
+        <label for="s-type">Tipo de Negócio *</label>
+        <select id="s-type"><option value="">Carregando...</option></select>
+      </div>
+      <div class="form-group">
+        <label for="s-city">Cidade *</label>
+        <input id="s-city" type="text" placeholder="Ex: Osasco" />
+      </div>
+      <div class="form-group">
+        <label for="s-neighborhood">Bairro (opcional)</label>
+        <input id="s-neighborhood" type="text" placeholder="Ex: Centro" />
+      </div>
+      <div class="form-group">
+        <label for="s-radius">Raio (km)</label>
+        <input id="s-radius" type="number" value="5" min="1" max="100" />
+      </div>
+      <div class="form-group">
+        <label for="s-max">Quantidade máxima</label>
+        <input id="s-max" type="number" value="50" min="10" max="500" step="10" />
+      </div>
+    </div>
+
+    <button id="search-btn" class="btn btn-primary" onclick="doSearch()">
+      🔍 Buscar Leads
+    </button>
+
+    <div class="progress-wrap">
+      <div class="progress-label" id="progress-label">Aguardando busca...</div>
+      <div class="progress-bar-outer">
+        <div class="progress-bar-inner" id="progress-bar"></div>
+      </div>
+    </div>
+
+    <div class="alert" id="search-alert"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">💡 Como funciona</div>
+    <p style="color:#555;font-size:.9rem;line-height:1.9">
+      1. Selecione o nicho de mercado<br>
+      2. Informe a cidade (ex: Osasco)<br>
+      3. Bairro é opcional — refina a busca<br>
+      4. Ajuste raio e quantidade<br>
+      5. Clique em <strong>Buscar Leads</strong><br>
+      6. Os resultados vão direto para o Painel de Leads<br><br>
+      ✅ Dados via OpenStreetMap &nbsp;|&nbsp;
+      ✅ Duplicatas ignoradas automaticamente &nbsp;|&nbsp;
+      ✅ Média de 10s por busca
+    </p>
+  </div>
+
+</section>
+
+<!-- ═══════════ ABA 2 — LEADS ═══════════ -->
+<section id="tab-leads" class="tab-panel">
+
+  <div class="filter-bar">
+    <select id="f-category"><option value="">Todas Categorias</option></select>
+    <select id="f-status">
+      <option value="">Todos os Status</option>
+      <option>Não Contatado</option>
+      <option>Contatado</option>
+      <option>Em Negociação</option>
+      <option>Cliente</option>
+      <option>Perdido</option>
+    </select>
+    <input id="f-city" type="text" placeholder="Filtrar por cidade..." style="width:160px" />
+    <button class="btn btn-light btn-sm" onclick="loadLeads()">↺ Atualizar</button>
+    <button class="btn btn-success btn-sm" onclick="exportExcel()">📥 Exportar Excel</button>
+    <span class="leads-count" id="leads-count">0 leads</span>
+  </div>
+
+  <div class="crm-layout">
+
+    <!-- Tabela -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Categoria</th>
+            <th>Cidade</th>
+            <th>Bairro</th>
+            <th>Status</th>
+            <th>Telefone</th>
+            <th>Cadastrado</th>
+          </tr>
+        </thead>
+        <tbody id="leads-tbody">
+          <tr>
+            <td colspan="7" style="text-align:center;color:#888;padding:32px">
+              Carregando...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Painel CRM -->
+    <div class="detail-panel">
+      <h3>📝 Detalhes do Lead</h3>
+
+      <div class="detail-name" id="d-name">← Selecione um lead</div>
+      <div class="detail-meta" id="d-meta"></div>
+      <div class="detail-meta" id="d-addr" style="font-size:.78rem;margin-bottom:14px"></div>
+
+      <div class="detail-field">
+        <label for="d-phone">Telefone</label>
+        <input id="d-phone" type="text" placeholder="+55 11 9..." />
+      </div>
+
+      <div class="detail-field">
+        <label for="d-status">Status</label>
+        <select id="d-status">
+          <option>Não Contatado</option>
+          <option>Contatado</option>
+          <option>Em Negociação</option>
+          <option>Cliente</option>
+          <option>Perdido</option>
+        </select>
+      </div>
+
+      <div class="detail-field">
+        <label for="d-observations">Observações</label>
+        <textarea id="d-observations" rows="5"
+          placeholder="Ex: Interessado em dashboard, retornar em 15 dias..."></textarea>
+      </div>
+
+      <div class="detail-actions">
+        <button id="d-save-btn" class="btn btn-primary" onclick="saveLead()" disabled>
+          💾 Salvar
+        </button>
+        <button id="d-maps-btn" class="btn btn-light" onclick="openMaps()" style="display:none">
+          🗺️ Ver no Google Maps
+        </button>
+        <button id="d-site-btn" class="btn btn-light" onclick="openWebsite()" style="display:none">
+          🌐 Abrir Website
+        </button>
+        <button id="d-delete-btn" class="btn btn-danger" onclick="deleteLead()" disabled>
+          🗑️ Excluir Lead
+        </button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════ ABA 3 — DASHBOARD ═══════════ -->
+<section id="tab-dashboard" class="tab-panel">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <h2 style="color:#1E3A5F;font-size:1.1rem">📊 Dashboard de Prospecção</h2>
+    <button class="btn btn-light btn-sm" onclick="loadDashboard()">↺ Atualizar</button>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon">🎯</div>
+      <div class="kpi-value" id="kpi-total" style="color:#1E3A5F">0</div>
+      <div class="kpi-label">Total de Leads</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">📞</div>
+      <div class="kpi-value" id="kpi-contatado" style="color:#28A745">0</div>
+      <div class="kpi-label">Contatados</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">🤝</div>
+      <div class="kpi-value" id="kpi-negociacao" style="color:#FFC107">0</div>
+      <div class="kpi-label">Em Negociação</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">⭐</div>
+      <div class="kpi-value" id="kpi-cliente" style="color:#007BFF">0</div>
+      <div class="kpi-label">Clientes</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">📋</div>
+      <div class="kpi-value" id="kpi-nao-contatado" style="color:#999">0</div>
+      <div class="kpi-label">Não Contatados</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">❌</div>
+      <div class="kpi-value" id="kpi-perdido" style="color:#DC3545">0</div>
+      <div class="kpi-label">Perdidos</div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h4>Status dos Leads</h4>
+      <canvas id="chart-pie" height="220"></canvas>
+    </div>
+    <div class="chart-card">
+      <h4>Leads por Categoria</h4>
+      <canvas id="chart-bar" height="220"></canvas>
+    </div>
+    <div class="chart-card">
+      <h4>Cadastros — últimos 30 dias</h4>
+      <canvas id="chart-line" height="220"></canvas>
+    </div>
+  </div>
+
+</section>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Status bar -->
+<div class="status-bar">
+  <span id="status-msg">Pronto.</span>
+  <span>LeadHunter v2.0 — Gabriel Barcellos</span>
+</div>
+
+<!-- Scripts -->
+<script src="/static/js/app.js"></script>
+<script src="/static/js/search.js"></script>
+<script src="/static/js/leads.js"></script>
+<script src="/static/js/dashboard.js"></script>
+
+</body>
+</html>
